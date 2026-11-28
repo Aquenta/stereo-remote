@@ -90,13 +90,14 @@ class PlayerService : Service() {
             serviceType = SVC_TYPE
             port = PORT
         }
-        reg = object : NsdManager.RegistrationListener {
+        val listener = object : NsdManager.RegistrationListener {
             override fun onServiceRegistered(i: NsdServiceInfo) {}
             override fun onRegistrationFailed(i: NsdServiceInfo, e: Int) {}
             override fun onServiceUnregistered(i: NsdServiceInfo) {}
             override fun onUnregistrationFailed(i: NsdServiceInfo, e: Int) {}
         }
-        getSystemService(NsdManager::class.java).registerService(info, NsdManager.PROTOCOL_DNS_SD, reg)
+        reg = listener
+        getSystemService(NsdManager::class.java).registerService(info, NsdManager.PROTOCOL_DNS_SD, listener)
     }
 
     @Synchronized
@@ -186,6 +187,7 @@ class PlayerService : Service() {
                     tracks.forEach { a.put(JSONObject().put("title", it.title).put("artist", it.artist)) }
                     return a.toString()
                 }
+                else -> {}
             }
         }
         return status()
@@ -248,7 +250,7 @@ class PlayerService : Service() {
 
     override fun onDestroy() {
         server?.stop()
-        try { getSystemService(NsdManager::class.java).unregisterService(reg) } catch (e: Exception) {}
+        try { reg?.let { getSystemService(NsdManager::class.java).unregisterService(it) } } catch (e: Exception) {}
         mp?.release()
         wake?.release()
         wifi?.release()
